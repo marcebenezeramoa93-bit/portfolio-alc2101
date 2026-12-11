@@ -303,7 +303,9 @@
       return;
     }
 
-    firebase.initializeApp(window.firebaseConfig);
+    if (!firebase.apps.length) {
+      firebase.initializeApp(window.firebaseConfig);
+    }
     firebaseDatabase = firebase.database();
     firebaseDatabase.ref(STORAGE_KEY).on("value", function (snapshot) {
       cloudStore = snapshot.val() || {};
