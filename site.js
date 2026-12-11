@@ -2,8 +2,12 @@
   var STORAGE_KEY = "alc2101-portfolio-v1";
   var links = document.querySelectorAll(".menu a");
   var pages = document.querySelectorAll(".page");
+  var firebaseDatabase = null;
+  var cloudStore = null;
+  var hasLoadedCloudStore = false;
 
   function readStore() {
+    if (hasLoadedCloudStore && cloudStore) return JSON.parse(JSON.stringify(cloudStore));
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
     } catch (error) {
@@ -12,7 +16,11 @@
   }
 
   function writeStore(store) {
+    cloudStore = JSON.parse(JSON.stringify(store));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    if (firebaseDatabase) {
+      firebaseDatabase.ref(STORAGE_KEY).set(store).catch(function () {});
+    }
   }
 
   function escapeHtml(value) {
@@ -284,8 +292,36 @@
     show((location.hash || "#accueil").slice(1));
   }
 
-  buildPortfolio();
-  Object.keys(readStore()).forEach(updateMenuStatus);
-  window.addEventListener("hashchange", fromHash);
-  fromHash();
+  function initializeCloudStore() {
+    var initialized = false;
+
+    if (!window.firebase || !window.firebaseConfig) {
+      buildPortfolio();
+      Object.keys(readStore()).forEach(updateMenuStatus);
+      window.addEventListener("hashchange", fromHash);
+      fromHash();
+      return;
+    }
+
+    firebase.initializeApp(window.firebaseConfig);
+    firebaseDatabase = firebase.database();
+    firebaseDatabase.ref(STORAGE_KEY).on("value", function (snapshot) {
+      cloudStore = snapshot.val() || {};
+      hasLoadedCloudStore = true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudStore));
+
+      if (!initialized) {
+        initialized = true;
+        buildPortfolio();
+        Object.keys(readStore()).forEach(updateMenuStatus);
+        window.addEventListener("hashchange", fromHash);
+        fromHash();
+      } else {
+        buildPortfolio();
+        Object.keys(readStore()).forEach(updateMenuStatus);
+      }
+    });
+  }
+
+  initializeCloudStore();
 })();
