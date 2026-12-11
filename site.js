@@ -1,4 +1,8 @@
 (function () {
+  if (window.firebase && window.firebaseConfig && !window.firebase.apps.length) {
+    window.firebase.initializeApp(window.firebaseConfig);
+  }
+
   var STORAGE_KEY = "alc2101-portfolio-v1";
   var links = document.querySelectorAll(".menu a");
   var pages = document.querySelectorAll(".page");
